@@ -45,14 +45,16 @@
       "name": "Digital Atlas of the Roman Empire (DARE)",
       "layer_type": "raster",
       "url": "https://dh.gu.se/tiles/imperium/{z}/{x}/{y}.png",
-      "overlay": true
+      "overlay": true,
+      "attribution": "Digital Atlas of the Roman Empire (DARE)"
     },
     {
       "name": "Roman Roads — ITINER-E (CC BY 4.0)",
       "layer_type": "geojson",
       "url": "https://core-data-tina-cms.s3.us-east-1.amazonaws.com/gwc-content/itiner-e-roman-roads-simplified-cc-by-4.geojson",
       "overlay": true,
-      "default": false
+      "default": false,
+      "attribution": "<a href=\"https://itiner-e.org/\" target=\"_blank\">ITINER-E</a>, CC BY 4.0"
     },
     {
       "name": "Medieval Silk Routes",
@@ -78,28 +80,32 @@
       "layer_type": "geojson",
       "url": "https://core-data-tina-cms.s3.us-east-1.amazonaws.com/gwc-content/maps-darmc-medieval-towns-routes-cc-by-nc-sa-4.json",
       "overlay": true,
-      "default": false
+      "default": false,
+      "attribution": "MAPS/DARMC, CC BY-NC-SA 4.0"
     },
     {
       "name": "Medieval China c. 1200 — CHGIS v6, Harvard/Fudan (prefectural seats)",
       "layer_type": "geojson",
       "url": "https://services7.arcgis.com/iEMmryaM5E3wkdnU/arcgis/rest/services/China_Prefecture_Seats_1200/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson",
       "overlay": true,
-      "default": false
+      "default": false,
+      "attribution": "CHGIS v6, Harvard/Fudan"
     },
     {
       "name": "Early Islamic Routes — al-Thurayya (Seydi & Romanov; after Cornu)",
       "layer_type": "geojson",
       "url": "https://althurayya.github.io/master/routes.json",
       "overlay": true,
-      "default": false
+      "default": false,
+      "attribution": "al-Thurayya (Seydi &amp; Romanov; after Cornu)"
     },
     {
       "name": "Syriac Places — Syriaca.org Gazetteer (CC BY 4.0)",
       "layer_type": "geojson",
       "url": "https://syriaca.org/geo/places.json",
       "overlay": true,
-      "default": false
+      "default": false,
+      "attribution": "Syriaca.org Gazetteer, CC BY 4.0"
     },
     {
       "name": "Ancient Silk Routes",
@@ -113,7 +119,8 @@
       "layer_type": "geojson",
       "url": "https://core-data-tina-cms.s3.us-east-1.amazonaws.com/gwc-content/silk-road-places-gwc-points-2026-10-13.json",
       "overlay": true,
-      "default": false
+      "default": false,
+      "attribution": "Getty/ODC-BY · Pleiades/CC BY · GeoNames/CC BY · OSM/ODbL · GWC"
     }
   ],
   "search": [
@@ -147,7 +154,8 @@
         "index_name": "items",
         "query_by": "name",
         "default_sort": "name"
-      }
+      },
+      "hide_export": true
     },
     {
       "name": "events",
