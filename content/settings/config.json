@@ -54,7 +54,7 @@
       "url": "https://core-data-tina-cms.s3.us-east-1.amazonaws.com/gwc-content/itiner-e-roman-roads-simplified-cc-by-4.geojson",
       "overlay": true,
       "default": false,
-      "attribution": "<a href=\"https://itiner-e.org/\" target=\"_blank\">ITINER-E</a>, CC BY 4.0"
+      "attribution": "<a href=\"https://itiner-e.org/\" target=\"_blank\">ITINER-E</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>"
     },
     {
       "name": "Medieval Silk Routes",
