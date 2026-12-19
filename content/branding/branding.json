@@ -37,9 +37,17 @@
         "image_alt": "Hidden Stories",
         "url": "https://hiddenstories.library.utoronto.ca/"
       }
-    ]
+    ],
+    "terms_url": "/en/pages/Terms--Conditions/",
+    "privacy_url": "/en/pages/Privacy-Policy/",
+    "accessibility_url": "/en/pages/accessibility/"
   },
   "history": [
+    {
+      "user_email": "paul-dilley@uiowa.edu",
+      "timestamp": "2026-12-19T02:57:50.904Z",
+      "user_id": "user_3DJoZEeQf0XY4C0SVgUQEhR8q6a"
+    },
     {
       "user_email": "paul-dilley@uiowa.edu",
       "timestamp": "2026-10-24T03:37:29.775Z",
