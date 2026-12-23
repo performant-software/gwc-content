@@ -16,7 +16,7 @@
   "content_inverse": "#1B1815",
   "content_inverse_alternate": "#5C4439",
   "header": {
-    "logo": "https://core-data-tina-cms.s3.us-east-1.amazonaws.com/gwc-content/gwc-header-13-panel-montage-blue-before-maya.png",
+    "logo": "https://core-data-tina-cms.s3.us-east-1.amazonaws.com/gwc-content/GWC-Header-Cinzel-Medium.png",
     "hide_title": true
   },
   "footer": {
@@ -43,6 +43,11 @@
     "accessibility_url": "/en/pages/accessibility/"
   },
   "history": [
+    {
+      "user_email": "paul-dilley@uiowa.edu",
+      "timestamp": "2026-12-23T13:38:47.987Z",
+      "user_id": "user_3DJoZEeQf0XY4C0SVgUQEhR8q6a"
+    },
     {
       "user_email": "paul-dilley@uiowa.edu",
       "timestamp": "2026-12-19T02:57:50.904Z",
