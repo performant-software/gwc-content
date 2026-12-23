@@ -1,0 +1,121 @@
+---
+import FieldSection from '@apps/detailPages/layout/FieldSection.astro';
+import Default from '@components/custom/default/RecordDetailContent.astro';
+
+const { excludes, lang, model, record, t } = Astro.props;
+
+const HALF = 'half';
+const FULL = 'full';
+
+const translate = (strings) => strings[lang] || strings.en;
+
+// Alternate names are the non-primary names of the record
+const alternateNames = (record.source_titles || [])
+  .filter((title) => !title.primary)
+  .map((title) => title.name?.name)
+  .filter(Boolean)
+  .join('; ');
+
+// Prototype: some of the categories from gwc_detail_page_specs.csv. Each entry is either a
+// user-defined field (uuid) or the related records for a relationship (relationship + model).
+const LAYOUT = {
+  items: [{
+    title: { en: 'Record information' },
+    fields: [
+      { label: translate({ en: 'Alternate names' }), value: alternateNames, width: FULL },
+      { uuid: '6482cd6c-6f8c-46dd-b89a-ea548fade985', width: HALF }, // Type
+      { uuid: '95cd1b57-8743-4188-9f20-03dd87e1ec2f', width: HALF }, // Other Evidence: Subcategory
+      // Writing Equipment Object Types. No sample record has this yet, so both sides of the
+      // relationship are listed; only the populated one renders.
+      { relationship: '380d1e16-01c5-46f4-9460-14e67889ca47', model: 'taxonomies', width: FULL },
+      { relationship: '380d1e16-01c5-46f4-9460-14e67889ca47_inverse', model: 'taxonomies', width: FULL },
+      { uuid: '2dd097da-9998-48dd-80e4-3f35080f4abb', width: HALF }  // Multi-Manuscript Corpus
+    ]
+  }, {
+    title: { en: 'Dates and places' },
+    fields: [
+      { uuid: '6c31aa9a-b428-41fc-9caf-27643eff5be2', width: HALF }, // Date Range
+      // Geopolitical Context, with each context's Region in parentheses
+      {
+        relationship: '786ddc04-3d48-45c9-8555-fe4bc4619509',
+        model: 'events',
+        detailField: '1366cde1-a556-4557-90a7-9f0db8efc39e',
+        width: FULL
+      },
+      { uuid: 'eeff623f-ad31-4088-8e3e-03399dd6892f', width: FULL }  // Findspot Description
+    ]
+  }, {
+    title: { en: 'Materiality' },
+    fields: [
+      // Primary Support Materials
+      { relationship: '9661c1a6-14f8-4996-aa86-aeb8ede82c60', model: 'taxonomies', width: FULL },
+      // Object Constituent Materials, with Component Role in parentheses. The role is a
+      // relationship-level field that the Core Data API does not return yet, so only the
+      // material names are rendered for now.
+      {
+        relationship: '96c5f3e4-c5df-488a-8be5-0b0f05bf719b',
+        model: 'taxonomies',
+        detailField: '3c9dd80f-6c37-4fea-97aa-310c8dd8fa22',
+        width: FULL
+      },
+      // Reported or Depicted Materials
+      { relationship: 'bb364fb1-24c5-42ed-8f30-0db8f653d7d9', model: 'taxonomies', width: FULL }
+    ]
+  }, {
+    title: { en: 'Format' },
+    fields: [
+      { uuid: '45c14f22-a92c-4e91-9ec2-51bb40ba2eff', width: HALF }, // Structural Form
+      { uuid: '3796b4fe-eefe-42ff-b188-64fe19443f9f', width: FULL }, // Traditional/Original-Language Form Term(s)
+      { uuid: 'ca81e307-cf9a-47ad-999c-964333298a4a', width: FULL }, // Scholarly Format Term
+      { uuid: 'b52467a2-1ee7-439c-9675-23a4f454ab4a', width: HALF }, // Dimension Width
+      { uuid: '750abe6f-0cca-405d-a190-27e57940a9d3', width: HALF }, // Dimension Height
+      { uuid: '943a5f1e-419a-4806-b85e-9bafc8b53f33', width: HALF }  // Number of Folios
+    ]
+  }, {
+    title: { en: 'Assembly and binding' },
+    fields: [
+      { relationship: '344b70aa-ee14-465b-a4b2-24d47bd317a8', model: 'taxonomies', width: HALF }, // Binding Types
+      { uuid: 'a88f4f7d-268d-48e2-90bb-3cdaeeda3710', width: FULL }, // Joining/Fastening Description
+      { uuid: 'e0133c99-f843-4de7-8a06-435feb2818fd', width: FULL }  // Binding and Enclosure Features
+    ]
+  }, {
+    title: { en: 'Decoration' },
+    fields: [
+      { uuid: 'f1a4f12b-6b17-43ee-89cc-6106397e369b', width: HALF }, // Contains Decorations
+      { relationship: 'e576e71a-5af4-4ef3-95e4-c9750319019c', model: 'taxonomies', width: FULL }, // Decoration Types
+      { uuid: 'c747841c-f576-41aa-acd7-a1c3efbb74f7', width: HALF }, // Page Dye
+      { uuid: '89c5f894-74ac-41f4-82df-721814460ed3', width: HALF }, // Luxury Ink
+      { uuid: '50488d3a-768a-4db9-8605-787bbc5bdcc6', width: HALF }, // Rubric (Red)
+      { uuid: 'da1951a3-3811-4b60-b0a8-4a478da672be', width: HALF }, // Rubric (Multiple Colors)
+      { uuid: '52912a2a-9153-40b0-93ac-433fb974da1d', width: HALF }, // Frontispiece/Carpet Page
+      { uuid: 'a9e7e4f8-e57a-41c8-8950-0c12d5336d03', width: HALF }, // Text Borders/Frames
+      { uuid: 'f3dc95e3-c602-4453-bfaa-70c40f1b87f7', width: HALF }, // Full Page Illustrations
+      { uuid: 'bfd84643-cd85-4bd0-aaf1-570bb770a3fe', width: HALF }, // Half Page Illustrations
+      { uuid: 'bbc48e72-f200-49ff-808d-2c841620a86e', width: HALF }, // Interlinear or Marginal Illustrations
+      { uuid: 'cfd9bc4f-5ae7-4b4d-80d2-4a242a988269', width: HALF }, // Decorated Binding/Cover/Case
+      { uuid: '29b5dd06-b53a-4e71-803c-a1262b6915ad', width: HALF }, // Decorated Initials
+      { uuid: 'fb7d680f-5e13-4df1-a603-a73e3ff32c8f', width: FULL }  // Decoration Description
+    ]
+  }]
+};
+
+const sections = LAYOUT[model];
+
+// Everything placed above is excluded from the default rendering below
+const placed = (sections || []).flatMap((section) => section.fields
+  .map((field) => field.uuid || field.relationship?.replace('_inverse', ''))
+  .filter(Boolean));
+---
+{sections && sections.map((section) => (
+  <FieldSection
+    fields={section.fields}
+    model={model}
+    record={record}
+    t={t}
+    title={translate(section.title)}
+  />
+))}
+<Default
+  {...Astro.props}
+  excludes={[...excludes, ...placed]}
+/>
