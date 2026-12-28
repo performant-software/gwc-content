@@ -1,0 +1,28 @@
+---
+import PlaceMap from '@apps/detailPages/PlaceMap';
+import ServiceFactory from '@services/coreData/factory';
+import { getRelatedGeometry } from '@utils/detailPages';
+
+/**
+ * Full-width map of the places related through the passed relationships.
+ */
+const { model, relationships, uuid } = Astro.props;
+
+const lang = Astro.currentLocale;
+const service = ServiceFactory.getService(model);
+const { places } = await service.getRelatedPlaces(uuid);
+
+const mapped = (places || []).filter((place) => (
+  relationships.includes(place.project_model_relationship_uuid) && place.place_geometry
+));
+---
+{mapped.length > 0 && (
+  <div class="h-[300px] w-full py-3">
+    <PlaceMap
+      client:only="react"
+      classNames={{ root: '!h-full' }}
+      geometry={getRelatedGeometry(mapped)}
+      lang={lang}
+    />
+  </div>
+)}

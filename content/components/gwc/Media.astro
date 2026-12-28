@@ -1,0 +1,67 @@
+---
+import UserDefinedField from '@apps/detailPages/UserDefinedField.astro';
+import ServiceFactory from '@services/coreData/factory';
+
+/**
+ * Media section: an image gallery that keeps each image's caption, credit, rights and
+ * source link with the image, followed by the digital surrogate link.
+ */
+const PHOTO_CREDIT = '2f92b57d-d283-48de-bdf0-99724cd55bd8';
+const LICENSING_INFO = '0fd4f02d-cc00-44ec-bef5-faabb4df9532';
+const SOURCE_URL = 'ff4a2ed2-da38-4fb2-bb77-16f1d485e708';
+
+const { labels, model, record, surrogate, title } = Astro.props;
+
+const service = ServiceFactory.getService(model);
+const { mediaContents } = await service.getRelatedMedia(record.uuid);
+const media = mediaContents || [];
+
+const getValue = (item, uuid) => item.user_defined?.[uuid]?.value;
+// Media records without a content type have no uploaded file, only a caption and links
+const hasFile = (item) => !!item.content_type;
+const isImage = (item) => item.content_type?.startsWith('image/');
+---
+{(media.length > 0 || surrogate?.href) && (
+  <section class="py-6">
+    <h2 class="font-header text-2xl mb-2">{title}</h2>
+    {media.length > 0 && (
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 py-3">
+        {media.map((item) => (
+          <figure class="font-body">
+            {hasFile(item) && <a href={item.content_url} target="_blank" rel="noopener noreferrer">
+              {isImage(item) ? (
+                <img
+                  alt={item.name}
+                  class="w-full max-h-[500px] object-contain bg-neutral-100"
+                  loading="lazy"
+                  src={item.content_preview_url}
+                />
+              ) : (
+                <span class="underline">{item.name}</span>
+              )}
+            </a>}
+            <figcaption class="pt-2 text-sm text-neutral-800 break-words">
+              <p class="font-semibold">{item.name}</p>
+              {getValue(item, PHOTO_CREDIT) && <p>{getValue(item, PHOTO_CREDIT)}</p>}
+              {getValue(item, LICENSING_INFO) && <p>{getValue(item, LICENSING_INFO)}</p>}
+              {getValue(item, SOURCE_URL) && (
+                <p>
+                  <a class="underline" href={getValue(item, SOURCE_URL)} target="_blank" rel="noopener noreferrer">
+                    {labels.source}
+                  </a>
+                </p>
+              )}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+    {surrogate?.href && (
+      <UserDefinedField label={labels.surrogate}>
+        <a class="underline" href={surrogate.href} target="_blank" rel="noopener noreferrer">
+          {surrogate.label || surrogate.href}
+        </a>
+      </UserDefinedField>
+    )}
+  </section>
+)}

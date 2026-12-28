@@ -1,8 +1,10 @@
 ---
 import FieldSection from '@apps/detailPages/layout/FieldSection.astro';
 import Default from '@components/custom/default/RecordDetailContent.astro';
+import Media from './gwc/Media.astro';
+import PlacesMap from './gwc/PlacesMap.astro';
 
-const { excludes, lang, model, record, t } = Astro.props;
+const { lang, model, record, t } = Astro.props;
 
 const HALF = 'half';
 const FULL = 'full';
@@ -16,20 +18,74 @@ const alternateNames = (record.source_titles || [])
   .filter(Boolean)
   .join('; ');
 
-// Prototype: some of the categories from gwc_detail_page_specs.csv. Each entry is either a
-// user-defined field (uuid) or the related records for a relationship (relationship + model).
+const getValue = (uuid) => record.user_defined?.[uuid]?.value;
+
+// Entry for a field whose value is a URL, rendered as a link
+const link = (uuid, width = FULL) => {
+  const value = getValue(uuid);
+  return { label: t(uuid), value, href: /^https?:\/\//.test(value || '') ? value : undefined, width };
+};
+
+// Entry for a multi-select field, rendered as an alphabetical, deduplicated list
+const sortedList = (uuid, width = FULL) => {
+  const value = getValue(uuid);
+  return { label: t(uuid), value: value && [...new Set([].concat(value))].sort().join(', '), width };
+};
+
+// Shorthand for taxonomy relationship entries
+const taxonomy = (relationship, options = {}) => ({ relationship, model: 'taxonomies', width: FULL, ...options });
+
+const TYPE = '6482cd6c-6f8c-46dd-b89a-ea548fade985';
+const SUBCATEGORY = '95cd1b57-8743-4188-9f20-03dd87e1ec2f';
+const PLACE_OF_COMPOSITION = '9790b6d5-64fd-47fa-bf7b-dd421610a4be';
+const FINDSPOT = '6e6d09c6-3711-49cd-ac36-20c9db7f882e';
+
+// "Reported or Depicted Materials" is labelled by the item's subcategory
+const MATERIALS_LABELS = {
+  'Image Witness': { en: 'Depicted materials' },
+  'Text Witness': { en: 'Reported materials' }
+};
+const materialsLabel = MATERIALS_LABELS[getValue(SUBCATEGORY)];
+
+// Layout from gwc_detail_page_specs_2.csv, in spreadsheet order. A section is either a custom
+// component or a list of fields, where each entry is a user-defined field (uuid), the related
+// records for a relationship (relationship + model) or a computed value (label + value).
+// Anything not listed here is not displayed.
+//
+// The spreadsheet's per-feature checkboxes (decoration, text reuse, binding, layout and
+// paratext) are rendered from the corresponding taxonomy relationships instead.
+//
+// Not yet possible, because the Core Data API does not return relationship-level fields:
+// Current Locations: Shelfmark; Languages: Script-Language Pair and Multilingual Format;
+// Palimpsest: Upper Text Script; Object Constituent Materials: Component Role.
 const LAYOUT = {
   items: [{
+    title: { en: 'Media' },
+    component: Media,
+    props: {
+      labels: {
+        source: translate({ en: 'Source' }),
+        surrogate: translate({ en: 'Digital surrogate' })
+      },
+      record,
+      surrogate: {
+        href: getValue('118cd6c2-5348-4700-9936-e38305929c89'), // Digital Surrogate Link
+        label: getValue('f86781ce-8fd4-465b-b6a4-2122df900a8e') // Digital Surrogate Label
+      }
+    }
+  }, {
+    title: { en: 'Current institution' },
+    fields: [
+      { relationship: '04ec202b-09af-4233-8c3e-3b7ec0a8aca5', model: 'organizations', width: FULL } // Current Locations
+    ]
+  }, {
     title: { en: 'Record information' },
     fields: [
       { label: translate({ en: 'Alternate names' }), value: alternateNames, width: FULL },
-      { uuid: '6482cd6c-6f8c-46dd-b89a-ea548fade985', width: HALF }, // Type
-      { uuid: '95cd1b57-8743-4188-9f20-03dd87e1ec2f', width: HALF }, // Other Evidence: Subcategory
-      // Writing Equipment Object Types. No sample record has this yet, so both sides of the
-      // relationship are listed; only the populated one renders.
-      { relationship: '380d1e16-01c5-46f4-9460-14e67889ca47', model: 'taxonomies', width: FULL },
-      { relationship: '380d1e16-01c5-46f4-9460-14e67889ca47_inverse', model: 'taxonomies', width: FULL },
-      { uuid: '2dd097da-9998-48dd-80e4-3f35080f4abb', width: HALF }  // Multi-Manuscript Corpus
+      { uuid: TYPE, width: HALF },
+      { uuid: SUBCATEGORY, width: HALF },
+      taxonomy('380d1e16-01c5-46f4-9460-14e67889ca47_inverse'), // Writing Equipment Object Types
+      { uuid: '2dd097da-9998-48dd-80e4-3f35080f4abb', width: HALF } // Multi-Manuscript Corpus
     ]
   }, {
     title: { en: 'Dates and places' },
@@ -42,31 +98,45 @@ const LAYOUT = {
         detailField: '1366cde1-a556-4557-90a7-9f0db8efc39e',
         width: FULL
       },
-      { uuid: 'eeff623f-ad31-4088-8e3e-03399dd6892f', width: FULL }  // Findspot Description
+      { relationship: PLACE_OF_COMPOSITION, model: 'places', unique: true, width: HALF },
+      { relationship: FINDSPOT, model: 'places', unique: true, width: HALF },
+      { uuid: 'eeff623f-ad31-4088-8e3e-03399dd6892f', width: FULL }, // Findspot Description
+      { relationship: '069bce61-dae4-4fad-a845-7ec6efdc0ea4', model: 'places', unique: true, width: FULL } // Geographic Context Reference
+    ],
+    // Full-width map of the place of composition and findspot
+    after: { component: PlacesMap, props: { relationships: [PLACE_OF_COMPOSITION, FINDSPOT] } }
+  }, {
+    title: { en: 'Languages and scripts' },
+    fields: [
+      taxonomy('3f4133c2-8437-41ca-8252-b4d56d7dcbe4', { sort: true, unique: true }), // Languages
+      sortedList('8306bb72-f0ac-4c7d-ba8f-b0cdc4aba791'), // Scripts
+      // Palimpsest: Upper Text Language. No sample record has this yet, so both sides of the
+      // relationship are listed; only the populated one renders.
+      taxonomy('7520db73-e675-4288-a8af-e4f5633be0be'),
+      taxonomy('7520db73-e675-4288-a8af-e4f5633be0be_inverse')
     ]
   }, {
     title: { en: 'Materiality' },
     fields: [
-      // Primary Support Materials
-      { relationship: '9661c1a6-14f8-4996-aa86-aeb8ede82c60', model: 'taxonomies', width: FULL },
-      // Object Constituent Materials, with Component Role in parentheses. The role is a
-      // relationship-level field that the Core Data API does not return yet, so only the
-      // material names are rendered for now.
-      {
-        relationship: '96c5f3e4-c5df-488a-8be5-0b0f05bf719b',
-        model: 'taxonomies',
+      taxonomy('9661c1a6-14f8-4996-aa86-aeb8ede82c60'), // Primary Support Materials
+      // Object Constituent Materials. A material is related once per component role; until the
+      // role is available (detailField), repeated materials are collapsed.
+      taxonomy('96c5f3e4-c5df-488a-8be5-0b0f05bf719b', {
         detailField: '3c9dd80f-6c37-4fea-97aa-310c8dd8fa22',
-        width: FULL
-      },
+        unique: true
+      }),
       // Reported or Depicted Materials
-      { relationship: 'bb364fb1-24c5-42ed-8f30-0db8f653d7d9', model: 'taxonomies', width: FULL }
+      taxonomy('bb364fb1-24c5-42ed-8f30-0db8f653d7d9', {
+        label: materialsLabel && translate(materialsLabel),
+        unique: true
+      })
     ]
   }, {
     title: { en: 'Format' },
     fields: [
       { uuid: '45c14f22-a92c-4e91-9ec2-51bb40ba2eff', width: HALF }, // Structural Form
-      { uuid: '3796b4fe-eefe-42ff-b188-64fe19443f9f', width: FULL }, // Traditional/Original-Language Form Term(s)
       { uuid: 'ca81e307-cf9a-47ad-999c-964333298a4a', width: FULL }, // Scholarly Format Term
+      { uuid: '3796b4fe-eefe-42ff-b188-64fe19443f9f', width: FULL }, // Original-Language Format Term
       { uuid: 'b52467a2-1ee7-439c-9675-23a4f454ab4a', width: HALF }, // Dimension Width
       { uuid: '750abe6f-0cca-405d-a190-27e57940a9d3', width: HALF }, // Dimension Height
       { uuid: '943a5f1e-419a-4806-b85e-9bafc8b53f33', width: HALF }  // Number of Folios
@@ -74,48 +144,147 @@ const LAYOUT = {
   }, {
     title: { en: 'Assembly and binding' },
     fields: [
-      { relationship: '344b70aa-ee14-465b-a4b2-24d47bd317a8', model: 'taxonomies', width: HALF }, // Binding Types
+      taxonomy('344b70aa-ee14-465b-a4b2-24d47bd317a8', { width: HALF }), // Binding Types
       { uuid: 'a88f4f7d-268d-48e2-90bb-3cdaeeda3710', width: FULL }, // Joining/Fastening Description
-      { uuid: 'e0133c99-f843-4de7-8a06-435feb2818fd', width: FULL }  // Binding and Enclosure Features
+      // The spreadsheet's "Assembly and Binding Description" matches no field; this is the
+      // closest candidate (Binding and Enclosure Features).
+      { uuid: 'e0133c99-f843-4de7-8a06-435feb2818fd', width: FULL }
+    ]
+  }, {
+    title: { en: 'Content' },
+    fields: [
+      { uuid: '7613079d-63c5-46c5-b506-8d32b5a8542f', width: HALF }, // Content Type
+      { uuid: 'f6557b9d-549f-45ce-913b-00d4dec845c5', width: FULL }, // Content Description
+      taxonomy('e214ffae-0ea6-48e8-ad0a-cd50813df164_inverse'), // Writing Equipment Functions
+      { uuid: '195ad1e5-c05a-42e0-94ac-295454005ee4', width: FULL }  // Witness Text
+    ]
+  }, {
+    title: { en: 'Religion' },
+    fields: [
+      { uuid: '1ffaaa3a-fb4c-4a61-8387-10cacf7acc23', width: FULL } // Religions
+    ]
+  }, {
+    title: { en: 'Significance' },
+    fields: [
+      { uuid: '5dc020f0-096f-4789-b53f-d865427ba1e9', width: FULL } // Significance
+    ]
+  }, {
+    title: { en: 'Layout' },
+    fields: [
+      taxonomy('40cd934f-9f65-4080-af13-b7e58576c403'), // Layout Features
+      { uuid: '271087af-c39a-47c0-a861-2dbdcd852946', width: FULL }, // Columns per Writing Face/Fold Unit
+      { uuid: '915dbe4f-beee-484e-88fd-4943f08631e6', width: HALF }, // Column-Count Basis
+      // Checkbox with no equivalent among the Layout Features seen so far
+      { uuid: 'cdea9240-f869-438d-83bd-6bd1dc8c09fb', width: HALF }, // Blank Column Remainder Before New Chapter/Section
+      { uuid: 'af964b05-6262-4b0b-996f-20ae0ca8514b', width: FULL }  // Layout Description
+    ]
+  }, {
+    title: { en: 'Paratext' },
+    fields: [
+      taxonomy('9b8c9d3d-21b5-4ddf-9900-c0af472f7a62'), // Paratext Features
+      { uuid: 'df361c67-6be4-43aa-8e4f-cfbb7dc11488', width: FULL }, // Punctuation/Text-Division Form(s)
+      { uuid: '9966e7a3-46a0-437b-b3d6-ab6ce7daa870', width: FULL }, // Punctuation/Text-Division Function(s)
+      { uuid: '3734a9a1-609d-48c6-8b6e-19cfb5205341', width: FULL }, // Vocalization Notation Type(s)
+      { uuid: '572852c2-14b5-4d8c-820d-aacf0f1b4b95', width: FULL }, // Locator Type(s)
+      { uuid: '364b2532-96ff-490a-acc3-283e71ca86dc', width: FULL }, // Eusebian Apparatus Component(s)
+      { uuid: '08000fc7-d694-4d07-ba14-192421216ca8', width: FULL }, // Annotation Symbol Type(s)
+      { uuid: 'be29a4e7-ad22-4519-bf5d-c11a5bc3ad30', width: FULL }, // Musical Notation Type(s)
+      { uuid: 'eaf19801-25e8-4119-944d-20953e45d7b9', width: FULL }, // Seal/Stamp Function(s)
+      { uuid: '672bc7bc-768b-45c7-9227-b0ea8faae2a2', width: FULL }, // Chronology
+      { uuid: '0e0cd02a-45e4-4e7c-bd64-95ffb982e522', width: FULL }  // Paratext Description
+    ]
+  }, {
+    title: { en: 'Colophon' },
+    fields: [
+      { uuid: 'f55aa4c0-9f0a-45c8-8601-b239284bb1b6', width: HALF }, // Colophon
+      { uuid: '63023839-8ac0-4a7a-8fca-16b877cbbb3e', width: HALF }, // Scribe
+      { uuid: '303476c4-e67a-4dfc-acb9-4de28afe21a2', width: HALF }, // Patron
+      { uuid: 'b912f595-c65b-4052-9fe6-cfbb872067e2', width: FULL }, // Text
+      { uuid: '36ebd8e7-d91f-4d1f-938d-2faed1c3f769', width: HALF }, // Place
+      { uuid: '63319174-27b6-4664-912f-7abb4b7c2eb1', width: HALF }  // Date
     ]
   }, {
     title: { en: 'Decoration' },
     fields: [
-      { uuid: 'f1a4f12b-6b17-43ee-89cc-6106397e369b', width: HALF }, // Contains Decorations
-      { relationship: 'e576e71a-5af4-4ef3-95e4-c9750319019c', model: 'taxonomies', width: FULL }, // Decoration Types
-      { uuid: 'c747841c-f576-41aa-acd7-a1c3efbb74f7', width: HALF }, // Page Dye
-      { uuid: '89c5f894-74ac-41f4-82df-721814460ed3', width: HALF }, // Luxury Ink
-      { uuid: '50488d3a-768a-4db9-8605-787bbc5bdcc6', width: HALF }, // Rubric (Red)
-      { uuid: 'da1951a3-3811-4b60-b0a8-4a478da672be', width: HALF }, // Rubric (Multiple Colors)
-      { uuid: '52912a2a-9153-40b0-93ac-433fb974da1d', width: HALF }, // Frontispiece/Carpet Page
-      { uuid: 'a9e7e4f8-e57a-41c8-8950-0c12d5336d03', width: HALF }, // Text Borders/Frames
-      { uuid: 'f3dc95e3-c602-4453-bfaa-70c40f1b87f7', width: HALF }, // Full Page Illustrations
-      { uuid: 'bfd84643-cd85-4bd0-aaf1-570bb770a3fe', width: HALF }, // Half Page Illustrations
-      { uuid: 'bbc48e72-f200-49ff-808d-2c841620a86e', width: HALF }, // Interlinear or Marginal Illustrations
-      { uuid: 'cfd9bc4f-5ae7-4b4d-80d2-4a242a988269', width: HALF }, // Decorated Binding/Cover/Case
-      { uuid: '29b5dd06-b53a-4e71-803c-a1262b6915ad', width: HALF }, // Decorated Initials
-      { uuid: 'fb7d680f-5e13-4df1-a603-a73e3ff32c8f', width: FULL }  // Decoration Description
+      taxonomy('e576e71a-5af4-4ef3-95e4-c9750319019c'), // Decoration Types
+      { uuid: 'fb7d680f-5e13-4df1-a603-a73e3ff32c8f', width: FULL } // Decoration Description
+    ]
+  }, {
+    title: { en: 'Text reuse' },
+    fields: [
+      taxonomy('e2f8bfd9-d7c6-4249-bf05-050d0f9034d3'), // Text Reuse Types
+      { uuid: 'f5198d53-fe5f-456b-9c7e-818061c1dde6', width: HALF }, // Palimpsest Upper Text Date
+      { uuid: '6e5421a5-8a4d-4000-b845-9e8741cfffc5', width: FULL }, // Palimpsest Upper Text Content
+      { uuid: '5f3c2a59-6401-4087-b600-980439fbea56', width: HALF }, // Date of Erasure
+      { uuid: 'bd762236-1d0c-409b-bf95-c9637686b37f', width: HALF }, // Date of Replacement/Restoration
+      { uuid: '131d560c-9123-4783-b080-55a020932b95', width: FULL }  // Text Reuse Description
+    ]
+  }, {
+    title: { en: 'Scientific analysis' },
+    fields: [
+      { uuid: '350f0df7-a3e3-4042-94db-575444a88abf', width: FULL } // Scientific Analysis
+    ]
+  }, {
+    title: { en: 'External links' },
+    fields: [
+      link('c71d9235-46cd-4ae8-9356-ff49ebf6acc6'), // Wikipedia URL
+      link('321f2aab-90f8-4afe-ad35-aa8087952a36'), // Pleiades URL
+      link('6d6f6af5-1713-4d6f-b27e-f84fe19394d3'), // Trismegistos URL
+      link('13624018-c8f1-448d-92fc-4b4253fe4278'), // Getty URL
+      { uuid: '6682e5b4-17b9-4a8f-adf9-19b94975c5ac', width: FULL }, // Other Links
+      link('9b29ea06-3315-40d6-af29-c358b1e976fe'), // External Resource 1
+      link('8378b100-b176-413e-9681-9831f9217d3b')  // External Resource 2
+    ]
+  }, {
+    title: { en: 'Bibliography' },
+    fields: [
+      { uuid: '8e73708d-f64a-44d7-b47e-6d67e2e71fa2', width: FULL }, // Bibliography
+      { uuid: '32f4b5ac-e759-4b99-ad56-73bc02097609', width: FULL }, // Zotero Bibliography
+      link('4071bc11-b5f7-4ce5-9a2d-e5afb96a44b5'), // Bibliography Link 2
+      { uuid: '36854c72-4392-491b-9ede-d284cb5fc848', width: FULL }  // Entry Researcher
     ]
   }]
 };
 
 const sections = LAYOUT[model];
-
-// Everything placed above is excluded from the default rendering below
-const placed = (sections || []).flatMap((section) => section.fields
-  .map((field) => field.uuid || field.relationship?.replace('_inverse', ''))
-  .filter(Boolean));
 ---
-{sections && sections.map((section) => (
-  <FieldSection
-    fields={section.fields}
-    model={model}
-    record={record}
-    t={t}
-    title={translate(section.title)}
-  />
-))}
-<Default
-  {...Astro.props}
-  excludes={[...excludes, ...placed]}
-/>
+{sections ? sections.map((section) => {
+  const Component = section.component;
+  const After = section.after?.component;
+
+  if (Component) {
+    return (
+      <Component
+        model={model}
+        title={translate(section.title)}
+        {...section.props}
+      />
+    );
+  }
+
+  return After ? (
+    <FieldSection
+      fields={section.fields}
+      model={model}
+      record={record}
+      t={t}
+      title={translate(section.title)}
+    >
+      <After
+        model={model}
+        uuid={record.uuid}
+        {...section.after.props}
+      />
+    </FieldSection>
+  ) : (
+    <FieldSection
+      fields={section.fields}
+      model={model}
+      record={record}
+      t={t}
+      title={translate(section.title)}
+    />
+  );
+}) : (
+  <Default {...Astro.props} />
+)}
