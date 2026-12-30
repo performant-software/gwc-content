@@ -3,6 +3,13 @@ import FieldSection from '@apps/detailPages/layout/FieldSection.astro';
 import Default from '@components/custom/default/RecordDetailContent.astro';
 import Media from './gwc/Media.astro';
 import PlacesMap from './gwc/PlacesMap.astro';
+import {
+  FIELDS,
+  GEOPOLITICAL_CONTEXT_REGION,
+  MATERIALS_LABELS,
+  RELATIONSHIPS,
+  sortedUnique
+} from './gwc/fields';
 
 const { lang, model, record, t } = Astro.props;
 
@@ -29,23 +36,14 @@ const link = (uuid, width = FULL) => {
 // Entry for a multi-select field, rendered as an alphabetical, deduplicated list
 const sortedList = (uuid, width = FULL) => {
   const value = getValue(uuid);
-  return { label: t(uuid), value: value && [...new Set([].concat(value))].sort().join(', '), width };
+  return { label: t(uuid), value: value && sortedUnique(value).join(', '), width };
 };
 
 // Shorthand for taxonomy relationship entries
 const taxonomy = (relationship, options = {}) => ({ relationship, model: 'taxonomies', width: FULL, ...options });
 
-const TYPE = '6482cd6c-6f8c-46dd-b89a-ea548fade985';
-const SUBCATEGORY = '95cd1b57-8743-4188-9f20-03dd87e1ec2f';
-const PLACE_OF_COMPOSITION = '9790b6d5-64fd-47fa-bf7b-dd421610a4be';
-const FINDSPOT = '6e6d09c6-3711-49cd-ac36-20c9db7f882e';
 
-// "Reported or Depicted Materials" is labelled by the item's subcategory
-const MATERIALS_LABELS = {
-  'Image Witness': { en: 'Depicted materials' },
-  'Text Witness': { en: 'Reported materials' }
-};
-const materialsLabel = MATERIALS_LABELS[getValue(SUBCATEGORY)];
+const materialsLabel = MATERIALS_LABELS[getValue(FIELDS.SUBCATEGORY)];
 
 // Layout from gwc_detail_page_specs_2.csv, in spreadsheet order. A section is either a custom
 // component or a list of fields, where each entry is a user-defined field (uuid), the related
@@ -76,40 +74,40 @@ const LAYOUT = {
   }, {
     title: { en: 'Current institution' },
     fields: [
-      { relationship: '04ec202b-09af-4233-8c3e-3b7ec0a8aca5', model: 'organizations', width: FULL } // Current Locations
+      { relationship: RELATIONSHIPS.CURRENT_LOCATIONS, model: 'organizations', width: FULL } // Current Locations
     ]
   }, {
     title: { en: 'Record information' },
     fields: [
       { label: translate({ en: 'Alternate names' }), value: alternateNames, width: FULL },
-      { uuid: TYPE, width: HALF },
-      { uuid: SUBCATEGORY, width: HALF },
-      taxonomy('380d1e16-01c5-46f4-9460-14e67889ca47_inverse'), // Writing Equipment Object Types
+      { uuid: FIELDS.TYPE, width: HALF },
+      { uuid: FIELDS.SUBCATEGORY, width: HALF },
+      taxonomy(`${RELATIONSHIPS.WRITING_EQUIPMENT_OBJECT_TYPES}_inverse`), // Writing Equipment Object Types
       { uuid: '2dd097da-9998-48dd-80e4-3f35080f4abb', width: HALF } // Multi-Manuscript Corpus
     ]
   }, {
     title: { en: 'Dates and places' },
     fields: [
-      { uuid: '6c31aa9a-b428-41fc-9caf-27643eff5be2', width: HALF }, // Date Range
+      { uuid: FIELDS.DATE_RANGE, width: HALF }, // Date Range
       // Geopolitical Context, with each context's Region in parentheses
       {
-        relationship: '786ddc04-3d48-45c9-8555-fe4bc4619509',
+        relationship: RELATIONSHIPS.GEOPOLITICAL_CONTEXT,
         model: 'events',
-        detailField: '1366cde1-a556-4557-90a7-9f0db8efc39e',
+        detailField: GEOPOLITICAL_CONTEXT_REGION,
         width: FULL
       },
-      { relationship: PLACE_OF_COMPOSITION, model: 'places', unique: true, width: HALF },
-      { relationship: FINDSPOT, model: 'places', unique: true, width: HALF },
+      { relationship: RELATIONSHIPS.PLACE_OF_COMPOSITION, model: 'places', unique: true, width: HALF },
+      { relationship: RELATIONSHIPS.FINDSPOT, model: 'places', unique: true, width: HALF },
       { uuid: 'eeff623f-ad31-4088-8e3e-03399dd6892f', width: FULL }, // Findspot Description
       { relationship: '069bce61-dae4-4fad-a845-7ec6efdc0ea4', model: 'places', unique: true, width: FULL } // Geographic Context Reference
     ],
     // Full-width map of the place of composition and findspot
-    after: { component: PlacesMap, props: { relationships: [PLACE_OF_COMPOSITION, FINDSPOT] } }
+    after: { component: PlacesMap, props: { relationships: [RELATIONSHIPS.PLACE_OF_COMPOSITION, RELATIONSHIPS.FINDSPOT] } }
   }, {
     title: { en: 'Languages and scripts' },
     fields: [
-      taxonomy('3f4133c2-8437-41ca-8252-b4d56d7dcbe4', { sort: true, unique: true }), // Languages
-      sortedList('8306bb72-f0ac-4c7d-ba8f-b0cdc4aba791'), // Scripts
+      taxonomy(RELATIONSHIPS.LANGUAGES, { sort: true, unique: true }), // Languages
+      sortedList(FIELDS.SCRIPTS), // Scripts
       // Palimpsest: Upper Text Language. No sample record has this yet, so both sides of the
       // relationship are listed; only the populated one renders.
       taxonomy('7520db73-e675-4288-a8af-e4f5633be0be'),
@@ -118,15 +116,15 @@ const LAYOUT = {
   }, {
     title: { en: 'Materiality' },
     fields: [
-      taxonomy('9661c1a6-14f8-4996-aa86-aeb8ede82c60'), // Primary Support Materials
+      taxonomy(RELATIONSHIPS.PRIMARY_SUPPORT_MATERIALS), // Primary Support Materials
       // Object Constituent Materials. A material is related once per component role; until the
       // role is available (detailField), repeated materials are collapsed.
-      taxonomy('96c5f3e4-c5df-488a-8be5-0b0f05bf719b', {
+      taxonomy(RELATIONSHIPS.OBJECT_CONSTITUENT_MATERIALS, {
         detailField: '3c9dd80f-6c37-4fea-97aa-310c8dd8fa22',
         unique: true
       }),
       // Reported or Depicted Materials
-      taxonomy('bb364fb1-24c5-42ed-8f30-0db8f653d7d9', {
+      taxonomy(RELATIONSHIPS.REPORTED_OR_DEPICTED_MATERIALS, {
         label: materialsLabel && translate(materialsLabel),
         unique: true
       })
@@ -134,9 +132,9 @@ const LAYOUT = {
   }, {
     title: { en: 'Format' },
     fields: [
-      { uuid: '45c14f22-a92c-4e91-9ec2-51bb40ba2eff', width: HALF }, // Structural Form
-      { uuid: 'ca81e307-cf9a-47ad-999c-964333298a4a', width: FULL }, // Scholarly Format Term
-      { uuid: '3796b4fe-eefe-42ff-b188-64fe19443f9f', width: FULL }, // Original-Language Format Term
+      { uuid: FIELDS.STRUCTURAL_FORM, width: HALF }, // Structural Form
+      { uuid: FIELDS.SCHOLARLY_FORMAT_TERM, width: FULL }, // Scholarly Format Term
+      { uuid: FIELDS.ORIGINAL_LANGUAGE_FORMAT_TERM, width: FULL }, // Original-Language Format Term
       { uuid: 'b52467a2-1ee7-439c-9675-23a4f454ab4a', width: HALF }, // Dimension Width
       { uuid: '750abe6f-0cca-405d-a190-27e57940a9d3', width: HALF }, // Dimension Height
       { uuid: '943a5f1e-419a-4806-b85e-9bafc8b53f33', width: HALF }  // Number of Folios
@@ -144,8 +142,8 @@ const LAYOUT = {
   }, {
     title: { en: 'Assembly and binding' },
     fields: [
-      taxonomy('344b70aa-ee14-465b-a4b2-24d47bd317a8', { width: HALF }), // Binding Types
-      { uuid: 'a88f4f7d-268d-48e2-90bb-3cdaeeda3710', width: FULL }, // Joining/Fastening Description
+      taxonomy(RELATIONSHIPS.BINDING_TYPES, { width: HALF }), // Binding Types
+      { uuid: FIELDS.JOINING_FASTENING_DESCRIPTION, width: FULL }, // Joining/Fastening Description
       // The spreadsheet's "Assembly and Binding Description" matches no field; this is the
       // closest candidate (Binding and Enclosure Features).
       { uuid: 'e0133c99-f843-4de7-8a06-435feb2818fd', width: FULL }
@@ -153,20 +151,20 @@ const LAYOUT = {
   }, {
     title: { en: 'Content' },
     fields: [
-      { uuid: '7613079d-63c5-46c5-b506-8d32b5a8542f', width: HALF }, // Content Type
-      { uuid: 'f6557b9d-549f-45ce-913b-00d4dec845c5', width: FULL }, // Content Description
-      taxonomy('e214ffae-0ea6-48e8-ad0a-cd50813df164_inverse'), // Writing Equipment Functions
-      { uuid: '195ad1e5-c05a-42e0-94ac-295454005ee4', width: FULL }  // Witness Text
+      { uuid: FIELDS.CONTENT_TYPE, width: HALF }, // Content Type
+      { uuid: FIELDS.CONTENT_DESCRIPTION, width: FULL }, // Content Description
+      taxonomy(`${RELATIONSHIPS.WRITING_EQUIPMENT_FUNCTIONS}_inverse`), // Writing Equipment Functions
+      { uuid: FIELDS.WITNESS_TEXT, width: FULL }  // Witness Text
     ]
   }, {
     title: { en: 'Religion' },
     fields: [
-      { uuid: '1ffaaa3a-fb4c-4a61-8387-10cacf7acc23', width: FULL } // Religions
+      { uuid: FIELDS.RELIGIONS, width: FULL } // Religions
     ]
   }, {
     title: { en: 'Significance' },
     fields: [
-      { uuid: '5dc020f0-096f-4789-b53f-d865427ba1e9', width: FULL } // Significance
+      { uuid: FIELDS.SIGNIFICANCE, width: FULL } // Significance
     ]
   }, {
     title: { en: 'Layout' },
@@ -238,9 +236,9 @@ const LAYOUT = {
   }, {
     title: { en: 'Bibliography' },
     fields: [
-      { uuid: '8e73708d-f64a-44d7-b47e-6d67e2e71fa2', width: FULL }, // Bibliography
-      { uuid: '32f4b5ac-e759-4b99-ad56-73bc02097609', width: FULL }, // Zotero Bibliography
-      link('4071bc11-b5f7-4ce5-9a2d-e5afb96a44b5'), // Bibliography Link 2
+      { uuid: FIELDS.BIBLIOGRAPHY, width: FULL }, // Bibliography
+      { uuid: FIELDS.ZOTERO_BIBLIOGRAPHY, width: FULL }, // Zotero Bibliography
+      link(FIELDS.BIBLIOGRAPHY_LINK_2), // Bibliography Link 2
       { uuid: '36854c72-4392-491b-9ede-d284cb5fc848', width: FULL }  // Entry Researcher
     ]
   }]
